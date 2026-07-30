@@ -4,7 +4,7 @@ import re
 
 from bs4 import BeautifulSoup, Tag
 
-from app.schemas import Section
+from app.schemas import Section, Part
 
 ITEM_PATTERN = re.compile(r"^\s*(Item\s+\d+[A-Z]?)\.\s*(.*)", re.I)
 
@@ -144,19 +144,19 @@ def extract_sections(html: str, ticker: str) -> list[Section]:
             if table is not None:
                 table_text = table_to_text(table)
                 if table_text is not None:
-                    parts.append(table_text)
+                    parts.append(Part(text=table_text, is_table=True))
                     continue
 
             text = re.sub(r"\s+", " ", sibling.get_text(separator=" ")).strip()
             if text:
-                parts.append(text)
+                parts.append(Part(text=text, is_table=False))
 
         sections.append(
             Section(
                 ticker=ticker,
                 item=item,
                 title=title,
-                text="\n\n".join(parts),
+                parts=parts,
             )
         )
 
