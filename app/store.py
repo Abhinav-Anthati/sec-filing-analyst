@@ -8,11 +8,18 @@ from functools import lru_cache
 from app.config import CHROMA_PATH
 from app.schemas import Chunk
 
+from langfuse import observe
+
 COLLECTION_NAME = "sec_10k"
 RRF_K = 60
 
 client = chromadb.PersistentClient(path=str(CHROMA_PATH))
 collection = client.get_or_create_collection(COLLECTION_NAME)
+
+
+def warm_up() -> None:
+    """Build the BM25 index ahead of the first query."""
+    _load_index()
 
 
 def add_documents(chunks: list[Chunk]) -> None:
@@ -44,6 +51,7 @@ def add_documents(chunks: list[Chunk]) -> None:
 
     collection.upsert(documents=documents, ids=ids, metadatas=metadatas)
     
+    
 def _tokenize(text: str) -> list[str]:
     """Tokenize a string for BM25 indexing and searching.
 
@@ -72,6 +80,8 @@ def _load_index() -> tuple[BM25Okapi, list[str]]:
     index = BM25Okapi([_tokenize(text) for text in texts])
     return index, ids
 
+
+@observe()
 def bm25_search(query: str, n: int = 20) -> list[str]:
     """Return the ids of the n highest-scoring chunks for a keyword query.
 
@@ -103,6 +113,12 @@ def reciprocal_rank_fusion(rankings: list[list[str]], k: int = RRF_K) -> list[st
 
     return sorted(scores, key=scores.get, reverse=True)
 
+@observe()
+def semantic_search(query: str, n: int = 20) -> list[str]:
+    """Return the ids of the n nearest chunks by embedding similarity."""
+    return collection.query(query_texts=[query], n_results=n)["ids"][0]
+
+@observe()
 def search(query: str, n: int = 5, pool: int = 20) -> list[dict]:
     """Retrieve the n most relevant chunks using hybrid search.
 
@@ -113,7 +129,7 @@ def search(query: str, n: int = 5, pool: int = 20) -> list[dict]:
     reward agreement between them — with pool equal to n, a chunk found by
     only one retriever crowds out one found by both.
     """
-    semantic_ids = collection.query(query_texts=[query], n_results=pool)["ids"][0]
+    semantic_ids = semantic_search(query, n=pool)
     keyword_ids = bm25_search(query, n=pool)
 
     fused_ids = reciprocal_rank_fusion([semantic_ids, keyword_ids])[:n]

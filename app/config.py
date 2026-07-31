@@ -10,6 +10,9 @@ load_dotenv()
 
 EMAIL = os.environ["EMAIL"]
 ANTHROPIC_API_KEY = os.environ["ANTHROPIC_API_KEY"]
+LANGFUSE_SECRET_KEY = os.environ["LANGFUSE_SECRET_KEY"]
+LANGFUSE_PUBLIC_KEY = os.environ["LANGFUSE_PUBLIC_KEY"]
+LANGFUSE_BASE_URL = os.environ["LANGFUSE_BASE_URL"]
 
 # SEC requires a User-Agent identifying the caller on every request
 USER_AGENT = f"sec-filing-analyst/1.0 ({EMAIL})"

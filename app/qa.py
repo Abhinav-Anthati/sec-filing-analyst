@@ -6,6 +6,8 @@ from agents.extensions.models.litellm_model import LitellmModel
 from app.config import MODEL
 from app.store import search
 
+from langfuse import observe
+
 set_tracing_disabled(True)
 
 ANSWER_INSTRUCTIONS = (
@@ -49,6 +51,7 @@ def format_context(results: list[dict]) -> str:
     return "\n\n---\n\n".join(blocks)
 
 
+@observe()
 def answer(query: str, n: int = 5) -> str:
     """Answer a question about the indexed filings, citing the excerpts used.
 

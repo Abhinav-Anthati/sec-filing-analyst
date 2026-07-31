@@ -50,10 +50,12 @@ def chunk_sections(sections: list[Section]) -> list[Chunk]:
         
         for part in section.parts:
             if part.is_table:
+                caption = buffer[-1] if buffer else ""
                 if buffer:
                     _flush_prose(buffer, splitter, add_chunk)
                     buffer = []
-                add_chunk(part.text, is_table=True)
+                table_text = f"{caption}\n\n{part.text}" if caption else part.text
+                add_chunk(table_text, is_table=True)
             else:
                 buffer.append(part.text)
 
